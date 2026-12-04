@@ -1,7 +1,9 @@
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
+import { createBroadcaster, type HostNamespace } from "./broadcaster.js";
 import { CLIENT_ORIGIN, PORT } from "./config.js";
+import { registerParticipantHandlers } from "./participantHandlers.js";
 import type {
   NoEvents,
   ParticipantSocketData,
@@ -19,13 +21,11 @@ const io = new Server<ParticipantToServerEvents, ServerToParticipantEvents, NoEv
   },
 );
 
-io.on("connection", (socket) => {
-  console.log(`Socket connected: ${socket.id}`);
+const participants = io.of("/");
+const hosts = io.of("/admin") as unknown as HostNamespace;
+const broadcaster = createBroadcaster(participants, hosts);
 
-  socket.on("disconnect", () => {
-    console.log(`Socket disconnected: ${socket.id}`);
-  });
-});
+registerParticipantHandlers(participants, broadcaster);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
