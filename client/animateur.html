@@ -6,9 +6,49 @@
     <title>Espace animateur</title>
   </head>
   <body>
-    <main>
-      <h1>Espace animateur</h1>
-      <p id="status">Déconnecté</p>
+    <main class="wide">
+      <header class="page-header">
+        <h1>Espace animateur</h1>
+        <p id="connection-status" class="connection-status" hidden></p>
+      </header>
+
+      <section id="login-section" class="card narrow">
+        <h2>Accès animateur</h2>
+        <form id="login-form" class="form">
+          <label for="token-input">Token</label>
+          <input id="token-input" type="password" autocomplete="off" />
+          <button type="submit">Accéder</button>
+        </form>
+        <p id="login-feedback" class="feedback"></p>
+      </section>
+
+      <div id="dashboard" hidden>
+        <div class="columns">
+          <section class="card">
+            <h2>Ouvrir un sondage</h2>
+            <form id="poll-form" class="form">
+              <label for="poll-room">Salle</label>
+              <select id="poll-room"></select>
+              <label for="poll-question">Question</label>
+              <input id="poll-question" autocomplete="off" />
+              <fieldset class="choices">
+                <legend>Choix (2 à 4)</legend>
+                <input class="poll-choice" placeholder="Choix 1" autocomplete="off" />
+                <input class="poll-choice" placeholder="Choix 2" autocomplete="off" />
+                <input class="poll-choice" placeholder="Choix 3 (facultatif)" autocomplete="off" />
+                <input class="poll-choice" placeholder="Choix 4 (facultatif)" autocomplete="off" />
+              </fieldset>
+              <button type="submit">Ouvrir le sondage</button>
+            </form>
+            <p id="poll-feedback" class="feedback"></p>
+          </section>
+
+        </div>
+
+        <h2>Salles en direct</h2>
+        <p id="close-feedback" class="feedback"></p>
+        <div id="room-overviews" class="room-grid"></div>
+      </div>
     </main>
     <script type="module" src="/src/animateur.ts"></script>
   </body>
