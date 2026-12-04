@@ -87,7 +87,7 @@ function enterRoom(room: string, joinResult: JoinResult): void {
   currentPoll = joinResult.poll;
   votedChoice = joinResult.votedChoice;
   setFeedback(roomFeedback, "");
-  setFeedback(voteFeedback, "");
+  setFeedback(voteFeedback, votedChoice ? `Vous avez voté : ${votedChoice}` : "");
   renderRooms();
   renderPoll();
 }
@@ -152,6 +152,10 @@ socket.on("connect", () => {
   appSection.hidden = false;
   pseudoLabel.textContent = `Connecté en tant que ${pseudoInput.value.trim()}`;
   setConnectionStatus("En ligne", true);
+
+  if (currentRoom) {
+    joinRoom(currentRoom);
+  }
 });
 
 socket.on("connect_error", (error) => {
