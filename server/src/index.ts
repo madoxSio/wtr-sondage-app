@@ -1,20 +1,23 @@
 import express from "express";
 import { createServer } from "node:http";
 import { Server } from "socket.io";
-
-const port = Number(process.env.SERVER_PORT ?? 4000);
-const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:3000";
+import { CLIENT_ORIGIN, PORT } from "./config.js";
+import type {
+  NoEvents,
+  ParticipantSocketData,
+  ParticipantToServerEvents,
+  ServerToParticipantEvents,
+} from "./types.js";
 
 const app = express();
 const httpServer = createServer(app);
-const io = new Server(httpServer, {
-  cors: { origin: clientOrigin },
-  transports: ["websocket"],
-});
-
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok" });
-});
+const io = new Server<ParticipantToServerEvents, ServerToParticipantEvents, NoEvents, ParticipantSocketData>(
+  httpServer,
+  {
+    cors: { origin: CLIENT_ORIGIN },
+    transports: ["websocket"],
+  },
+);
 
 io.on("connection", (socket) => {
   console.log(`Socket connected: ${socket.id}`);
@@ -24,6 +27,10 @@ io.on("connection", (socket) => {
   });
 });
 
-httpServer.listen(port, () => {
-  console.log(`Server listening on port ${port}`);
+app.get("/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+httpServer.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });
