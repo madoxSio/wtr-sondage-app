@@ -1,7 +1,7 @@
 import type { Broadcaster, ParticipantNamespace } from "./broadcaster.js";
 import { ROOMS } from "./config.js";
-import { addParticipant, isPseudoTaken, removeParticipant } from "./state.js";
-import { parsePseudo } from "./validation.js";
+import { addParticipant, getJoinResult, isPseudoTaken, removeParticipant } from "./state.js";
+import { isRoom, parsePseudo } from "./validation.js";
 
 export function registerParticipantHandlers(participants: ParticipantNamespace, broadcaster: Broadcaster): void {
   participants.use((socket, next) => {
@@ -26,6 +26,56 @@ export function registerParticipantHandlers(participants: ParticipantNamespace, 
     addParticipant(participant);
     socket.emit("rooms:list", [...ROOMS]);
     broadcaster.overview();
+
+    socket.on("room:join", (room, callback) => {
+      if (typeof callback !== "function") {
+        return;
+      }
+
+      if (!isRoom(room)) {
+        callback({ ok: false, error: "Salle inconnue." });
+        return;
+      }
+
+      const previousRoom = participant.room;
+      const isSwitchingRoom = previousRoom !== null && previousRoom !== room;
+
+      if (isSwitchingRoom) {
+        socket.leave(previousRoom);
+      }
+
+      socket.join(room);
+      participant.room = room;
+
+      callback({ ok: true, data: getJoinResult(room, participant.pseudo) });
+
+      if (isSwitchingRoom) {
+        broadcaster.roomMembers(previousRoom);
+      }
+
+      broadcaster.roomMembers(room);
+      broadcaster.overview();
+    });
+
+    socket.on("room:leave", (callback) => {
+      if (typeof callback !== "function") {
+        return;
+      }
+
+      const room = participant.room;
+
+      if (!room) {
+        callback({ ok: false, error: "Vous n'êtes dans aucune salle." });
+        return;
+      }
+
+      socket.leave(room);
+      participant.room = null;
+
+      callback({ ok: true, data: null });
+      broadcaster.roomMembers(room);
+      broadcaster.overview();
+    });
 
     socket.on("disconnect", () => {
       removeParticipant(participant.pseudo);
