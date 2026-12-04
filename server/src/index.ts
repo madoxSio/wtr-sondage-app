@@ -27,7 +27,7 @@ const hosts = io.of("/admin") as unknown as HostNamespace;
 const broadcaster = createBroadcaster(participants, hosts);
 
 registerParticipantHandlers(participants, broadcaster);
-registerHostHandlers(hosts);
+registerHostHandlers(hosts, broadcaster);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
