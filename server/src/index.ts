@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { Server } from "socket.io";
 import { createBroadcaster, type HostNamespace } from "./broadcaster.js";
 import { CLIENT_ORIGIN, PORT } from "./config.js";
+import { registerHostHandlers } from "./hostHandlers.js";
 import { registerParticipantHandlers } from "./participantHandlers.js";
 import type {
   NoEvents,
@@ -26,6 +27,7 @@ const hosts = io.of("/admin") as unknown as HostNamespace;
 const broadcaster = createBroadcaster(participants, hosts);
 
 registerParticipantHandlers(participants, broadcaster);
+registerHostHandlers(hosts);
 
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
