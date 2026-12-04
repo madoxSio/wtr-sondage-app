@@ -1,7 +1,7 @@
 import type { Broadcaster, ParticipantNamespace } from "./broadcaster.js";
 import { ROOMS } from "./config.js";
-import { addParticipant, getJoinResult, isPseudoTaken, removeParticipant } from "./state.js";
-import { isRoom, parsePseudo } from "./validation.js";
+import { addParticipant, castVote, getJoinResult, isPseudoTaken, removeParticipant } from "./state.js";
+import { isRoom, parsePseudo, parseVote } from "./validation.js";
 
 export function registerParticipantHandlers(participants: ParticipantNamespace, broadcaster: Broadcaster): void {
   participants.use((socket, next) => {
@@ -75,6 +75,29 @@ export function registerParticipantHandlers(participants: ParticipantNamespace, 
       callback({ ok: true, data: null });
       broadcaster.roomMembers(room);
       broadcaster.overview();
+    });
+
+    socket.on("vote:cast", (vote, callback) => {
+      if (typeof callback !== "function") {
+        return;
+      }
+
+      const parsedVote = parseVote(vote);
+
+      if (!parsedVote.ok) {
+        callback(parsedVote);
+        return;
+      }
+
+      const result = castVote(participant, parsedVote.data.pollId, parsedVote.data.choice);
+
+      if (!result.ok) {
+        callback(result);
+        return;
+      }
+
+      callback({ ok: true, data: null });
+      broadcaster.pollUpdated(result.data);
     });
 
     socket.on("disconnect", () => {
