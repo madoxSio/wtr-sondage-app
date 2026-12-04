@@ -38,6 +38,8 @@
                 <input class="poll-choice" placeholder="Choix 3 (facultatif)" autocomplete="off" />
                 <input class="poll-choice" placeholder="Choix 4 (facultatif)" autocomplete="off" />
               </fieldset>
+              <label for="poll-duration">Durée en secondes (facultatif, 10 à 3600)</label>
+              <input id="poll-duration" type="number" min="10" max="3600" />
               <button type="submit">Ouvrir le sondage</button>
             </form>
             <p id="poll-feedback" class="feedback"></p>

@@ -1,7 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import { SERVER_URL } from "./config";
 import { createElement, getElement, setFeedback } from "./dom";
-import { createPollResults, createPollStatus } from "./poll";
+import { createPollResults, createPollStatus, startCountdowns } from "./poll";
 import type { JoinResult, ParticipantToServerEvents, PollView, ServerToParticipantEvents } from "./types";
 import "./style.css";
 
@@ -194,3 +194,5 @@ socket.on("poll:update", (view) => {
   currentPoll = view;
   renderPoll();
 });
+
+startCountdowns();

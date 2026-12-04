@@ -1,6 +1,16 @@
 import { createElement } from "./dom";
 import type { PollView } from "./types";
 
+const COUNTDOWN_ATTRIBUTE = "data-ends-at";
+
+function formatRemainingTime(endsAt: number): string {
+  const totalSeconds = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+
+  return `Fin dans ${minutes}:${seconds}`;
+}
+
 export function createPollStatus(view: PollView): HTMLParagraphElement {
   const status = createElement("p", "", "poll-status");
 
@@ -10,6 +20,12 @@ export function createPollStatus(view: PollView): HTMLParagraphElement {
   }
 
   status.append(createElement("span", "Sondage ouvert", "badge open"));
+
+  if (view.endsAt !== null) {
+    const countdown = createElement("span", formatRemainingTime(view.endsAt), "countdown");
+    countdown.setAttribute(COUNTDOWN_ATTRIBUTE, String(view.endsAt));
+    status.append(countdown);
+  }
 
   return status;
 }
@@ -35,4 +51,12 @@ export function createPollResults(view: PollView, highlightedChoice: string | nu
   container.append(createElement("p", `${totalVotes} vote(s)`, "muted"));
 
   return container;
+}
+
+export function startCountdowns(): void {
+  setInterval(() => {
+    document.querySelectorAll<HTMLElement>(`[${COUNTDOWN_ATTRIBUTE}]`).forEach((element) => {
+      element.textContent = formatRemainingTime(Number(element.getAttribute(COUNTDOWN_ATTRIBUTE)));
+    });
+  }, 1000);
 }

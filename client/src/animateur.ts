@@ -1,7 +1,7 @@
 import { io, type Socket } from "socket.io-client";
 import { SERVER_URL } from "./config";
 import { createElement, getElement, setFeedback } from "./dom";
-import { createPollResults, createPollStatus } from "./poll";
+import { createPollResults, createPollStatus, startCountdowns } from "./poll";
 import type { HostToServerEvents, RoomOverview, ServerToHostEvents } from "./types";
 import "./style.css";
 
@@ -14,6 +14,7 @@ const dashboard = getElement<HTMLDivElement>("#dashboard");
 const pollForm = getElement<HTMLFormElement>("#poll-form");
 const pollRoomSelect = getElement<HTMLSelectElement>("#poll-room");
 const pollQuestionInput = getElement<HTMLInputElement>("#poll-question");
+const pollDurationInput = getElement<HTMLInputElement>("#poll-duration");
 const pollFeedback = getElement<HTMLParagraphElement>("#poll-feedback");
 const choiceInputs = [...document.querySelectorAll<HTMLInputElement>(".poll-choice")];
 const closeFeedback = getElement<HTMLParagraphElement>("#close-feedback");
@@ -103,11 +104,12 @@ loginForm.addEventListener("submit", (event) => {
 
 pollForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  const durationValue = pollDurationInput.value.trim();
   const draft = {
     room: pollRoomSelect.value,
     question: pollQuestionInput.value,
     choices: choiceInputs.map((input) => input.value.trim()).filter((choice) => choice !== ""),
-    durationSeconds: null,
+    durationSeconds: durationValue === "" ? null : Number(durationValue),
   };
 
   socket.emit("poll:open", draft, (result) => {
@@ -118,6 +120,7 @@ pollForm.addEventListener("submit", (event) => {
 
     setFeedback(pollFeedback, `Sondage ouvert dans la salle ${result.data.room}.`);
     pollQuestionInput.value = "";
+    pollDurationInput.value = "";
     choiceInputs.forEach((input) => {
       input.value = "";
     });
@@ -150,3 +153,5 @@ socket.on("rooms:overview", (rooms) => {
   overviews = rooms;
   renderOverviews();
 });
+
+startCountdowns();

@@ -5,10 +5,14 @@ import type { PollView, Result } from "./types.js";
 import { isRoom, parsePollDraft } from "./validation.js";
 
 export function registerHostHandlers(hosts: HostNamespace, broadcaster: Broadcaster): void {
+  const closingTimers = new Map<string, NodeJS.Timeout>();
+
   function finishPoll(room: string): Result<PollView> {
     const result = closePoll(room);
 
     if (result.ok) {
+      clearTimeout(closingTimers.get(room));
+      closingTimers.delete(room);
       broadcaster.pollUpdated(result.data);
     }
 
@@ -48,6 +52,15 @@ export function registerHostHandlers(hosts: HostNamespace, broadcaster: Broadcas
 
       callback({ ok: true, data: result.data.poll });
       broadcaster.pollUpdated(result.data);
+
+      const { room, durationSeconds } = parsedDraft.data;
+
+      if (durationSeconds !== null) {
+        closingTimers.set(
+          room,
+          setTimeout(() => finishPoll(room), durationSeconds * 1000),
+        );
+      }
     });
 
     socket.on("poll:close", (room, callback) => {
