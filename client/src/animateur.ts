@@ -66,7 +66,14 @@ function closePoll(room: string): void {
 
 function createRoomCard(overview: RoomOverview): HTMLElement {
   const card = createElement("section", "", "card room-card");
-  card.append(createElement("h3", overview.room));
+  card.append(
+    createElement("h3", overview.room),
+    createElement("p", `Présents : ${overview.members.length} · Ont voté : ${overview.votedCount}`, "muted"),
+  );
+
+  const memberList = createElement("ul", "", "member-list");
+  memberList.append(...overview.members.map((pseudo) => createElement("li", pseudo)));
+  card.append(memberList);
 
   if (!overview.poll) {
     card.append(createElement("p", "Aucun sondage pour le moment.", "muted"));
