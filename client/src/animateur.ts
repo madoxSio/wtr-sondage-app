@@ -17,6 +17,11 @@ const pollQuestionInput = getElement<HTMLInputElement>("#poll-question");
 const pollDurationInput = getElement<HTMLInputElement>("#poll-duration");
 const pollFeedback = getElement<HTMLParagraphElement>("#poll-feedback");
 const choiceInputs = [...document.querySelectorAll<HTMLInputElement>(".poll-choice")];
+const messageForm = getElement<HTMLFormElement>("#message-form");
+const messageRoomSelect = getElement<HTMLSelectElement>("#message-room");
+const messagePseudoSelect = getElement<HTMLSelectElement>("#message-pseudo");
+const messageTextInput = getElement<HTMLTextAreaElement>("#message-text");
+const messageFeedback = getElement<HTMLParagraphElement>("#message-feedback");
 const closeFeedback = getElement<HTMLParagraphElement>("#close-feedback");
 const roomOverviews = getElement<HTMLDivElement>("#room-overviews");
 
@@ -52,6 +57,11 @@ function fillSelect(select: HTMLSelectElement, values: string[], emptyLabel: str
   if (values.includes(previousValue)) {
     select.value = previousValue;
   }
+}
+
+function renderRecipients(): void {
+  const overview = overviews.find((room) => room.room === messageRoomSelect.value);
+  fillSelect(messagePseudoSelect, overview?.members ?? [], "Aucun participant présent");
 }
 
 function closePoll(room: string): void {
@@ -99,6 +109,8 @@ function createRoomCard(overview: RoomOverview): HTMLElement {
 function renderOverviews(): void {
   const roomNames = overviews.map((overview) => overview.room);
   fillSelect(pollRoomSelect, roomNames, "Aucune salle");
+  fillSelect(messageRoomSelect, roomNames, "Aucune salle");
+  renderRecipients();
   roomOverviews.replaceChildren(...overviews.map(createRoomCard));
 }
 
@@ -131,6 +143,27 @@ pollForm.addEventListener("submit", (event) => {
     choiceInputs.forEach((input) => {
       input.value = "";
     });
+  });
+});
+
+messageRoomSelect.addEventListener("change", renderRecipients);
+
+messageForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const message = {
+    room: messageRoomSelect.value,
+    pseudo: messagePseudoSelect.value,
+    text: messageTextInput.value,
+  };
+
+  socket.emit("message:send", message, (result) => {
+    if (!result.ok) {
+      setFeedback(messageFeedback, result.error, true);
+      return;
+    }
+
+    setFeedback(messageFeedback, `Message envoyé à ${message.pseudo}.`);
+    messageTextInput.value = "";
   });
 });
 

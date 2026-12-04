@@ -1,10 +1,14 @@
-import type { Broadcaster, HostNamespace } from "./broadcaster.js";
+import type { Broadcaster, HostNamespace, ParticipantNamespace } from "./broadcaster.js";
 import { ADMIN_TOKEN } from "./config.js";
 import { closePoll, getRoomOverviews, openPoll } from "./state.js";
 import type { PollView, Result } from "./types.js";
-import { isRoom, parsePollDraft } from "./validation.js";
+import { isRoom, parsePollDraft, parsePrivateMessage } from "./validation.js";
 
-export function registerHostHandlers(hosts: HostNamespace, broadcaster: Broadcaster): void {
+export function registerHostHandlers(
+  hosts: HostNamespace,
+  participants: ParticipantNamespace,
+  broadcaster: Broadcaster,
+): void {
   const closingTimers = new Map<string, NodeJS.Timeout>();
 
   function finishPoll(room: string): Result<PollView> {
@@ -77,5 +81,29 @@ export function registerHostHandlers(hosts: HostNamespace, broadcaster: Broadcas
       callback(result.ok ? { ok: true, data: result.data.poll } : result);
     });
 
+    socket.on("message:send", async (message, callback) => {
+      if (typeof callback !== "function") {
+        return;
+      }
+
+      const parsedMessage = parsePrivateMessage(message);
+
+      if (!parsedMessage.ok) {
+        callback(parsedMessage);
+        return;
+      }
+
+      const { room, pseudo, text } = parsedMessage.data;
+      const roomSockets = await participants.in(room).fetchSockets();
+      const recipient = roomSockets.find((roomSocket) => roomSocket.data.participant.pseudo === pseudo);
+
+      if (!recipient) {
+        callback({ ok: false, error: "Ce participant n'est pas présent dans cette salle." });
+        return;
+      }
+
+      recipient.emit("message:receive", text);
+      callback({ ok: true, data: null });
+    });
   });
 }

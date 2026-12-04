@@ -15,6 +15,8 @@ const pseudoLabel = getElement<HTMLParagraphElement>("#pseudo-label");
 const roomButtons = getElement<HTMLDivElement>("#room-buttons");
 const leaveButton = getElement<HTMLButtonElement>("#leave-button");
 const roomFeedback = getElement<HTMLParagraphElement>("#room-feedback");
+const messageSection = getElement<HTMLElement>("#message-section");
+const messageList = getElement<HTMLUListElement>("#message-list");
 const pollSection = getElement<HTMLElement>("#poll-section");
 const pollQuestion = getElement<HTMLHeadingElement>("#poll-question");
 const pollStatus = getElement<HTMLDivElement>("#poll-status");
@@ -193,6 +195,11 @@ socket.on("poll:update", (view) => {
 
   currentPoll = view;
   renderPoll();
+});
+
+socket.on("message:receive", (text) => {
+  messageSection.hidden = false;
+  messageList.prepend(createElement("li", text));
 });
 
 startCountdowns();
